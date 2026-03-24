@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IgG4-RD 分類基準スコアリング</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1a5f9e;
+    --primary-light: #e8f1fb;
+    --primary-mid: #c5dcf5;
+    --accent: #0d9488;
+    --accent-light: #e6f7f5;
+    --warn: #dc2626;
+    --warn-light: #fef2f2;
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-600: #475569;
+    --gray-700: #334155;
+    --gray-800: #1e293b;
+    --gold: #d97706;
+    --gold-light: #fffbeb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #f0f4f8;
+    color: var(--gray-800);
+    margin: 0;
+    min-height: 100vh;
+  }
+  .header-title { font-family: 'DM Serif Display', serif; }
+  .step-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 24px;
+    background: linear-gradient(135deg, var(--primary) 0%, #1e6eb5 100%);
+    color: white;
+    cursor: pointer;
+    user-select: none;
+  }
+  .step-badge {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px;
+    flex-shrink: 0;
+  }
+  .accordion-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 20px;
+    background: var(--primary-light);
+    border-bottom: 1px solid var(--primary-mid);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .accordion-header:hover { background: #daeaf8; }
+  .accordion-header.open { background: var(--primary-mid); }
+  .domain-label {
+    font-weight: 600; font-size: 14px; color: var(--primary);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .score-badge {
+    font-size: 11px; font-weight: 700;
+    padding: 2px 10px; border-radius: 20px;
+    background: var(--primary); color: white;
+  }
+  .score-badge.selected {
+    background: var(--accent);
+  }
+  .radio-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 20px;
+    border-bottom: 1px solid var(--gray-100);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .radio-row:last-child { border-bottom: none; }
+  .radio-row:hover { background: var(--gray-50); }
+  .radio-row.selected { background: var(--accent-light); }
+  .radio-circle {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--gray-200);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: border-color 0.15s;
+  }
+  .radio-row.selected .radio-circle { border-color: var(--accent); }
+  .radio-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .point-chip {
+    margin-left: auto;
+    font-size: 12px; font-weight: 700;
+    color: var(--gray-600);
+    padding: 2px 8px;
+    background: var(--gray-100);
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .radio-row.selected .point-chip {
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+  .checkbox-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--gray-100);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .checkbox-row:last-child { border-bottom: none; }
+  .checkbox-row:hover { background: var(--gray-50); }
+  .checkbox-row.checked { background: var(--warn-light); }
+  .checkbox-box {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    border: 2px solid var(--gray-200);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+    transition: all 0.15s;
+  }
+  .checkbox-row.checked .checkbox-box {
+    background: var(--warn); border-color: var(--warn);
+  }
+  .entry-chip {
+    display: inline-flex; align-items: center;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--primary-mid);
+    font-size: 13px; font-weight: 500;
+    background: white; color: var(--primary);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .entry-chip:hover { background: var(--primary-light); }
+  .entry-chip.selected {
+    background: var(--primary); color: white; border-color: var(--primary);
+  }
+  .result-panel {
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-top: 8px;
+  }
+  .result-panel.classified {
+    background: linear-gradient(135deg, #e6f7f5 0%, #d1fae5 100%);
+    border: 2px solid var(--accent);
+  }
+  .result-panel.not-classified {
+    background: var(--gray-50);
+    border: 2px solid var(--gray-200);
+  }
+  .result-panel.excluded {
+    background: var(--warn-light);
+    border: 2px solid var(--warn);
+  }
+  .score-ring {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 5px solid;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .btn-primary:hover { background: #1651887; }
+  .btn-secondary {
+    background: white;
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    border-radius: 8px;
+    padding: 9px 20px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .btn-secondary:hover { background: var(--primary-light); }
+  .btn-danger {
+    background: white;
+    color: var(--warn);
+    border: 1.5px solid var(--warn);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+  }
+  .btn-danger:hover { background: var(--warn-light); }
+  .input-field {
+    width: 100%;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-family: 'Noto Sans JP', sans-serif;
+    color: var(--gray-800);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .input-field:focus { border-color: var(--primary); }
+  .history-item {
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+    background: white;
+    transition: box-shadow 0.15s;
+  }
+  .history-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .matrix-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .matrix-table th, .matrix-table td {
+    border: 1px solid var(--gray-200);
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .matrix-table th { background: var(--primary); color: white; font-weight: 600; }
+  .matrix-table .row-header { background: #f97316; color: white; font-weight: 600; }
+  .matrix-table td { cursor: pointer; transition: background 0.1s; }
+  .matrix-table td:hover { background: var(--accent-light); }
+  .matrix-table td.selected { background: var(--accent); color: white; font-weight: 700; }
+  .cat-header {
+    font-size: 12px; font-weight: 700;
+    color: var(--gray-600);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 12px 20px 4px;
+  }
+  .chevron { transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--gray-800); color: white;
+    padding: 10px 22px; border-radius: 8px;
+    font-size: 14px; font-weight: 500;
+    z-index: 1000;
+    animation: fadeInUp 0.25s ease;
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+  .section-divider {
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+    border-radius: 2px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 640px) {
+    .matrix-table { font-size: 11px; }
+    .matrix-table th, .matrix-table td { padding: 6px 5px; }
+  }
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    animation: fadeOverlay 0.2s ease;
+  }
+  @keyframes fadeOverlay {
+    from { opacity: 0; } to { opacity: 1; }
+  }
+  .modal-panel {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    width: 100%; max-width: 640px;
+    max-height: 80vh;
+    display: flex; flex-direction: column;
+    animation: slideUp 0.22s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--gray-200);
+    flex-shrink: 0;
+  }
+  .modal-body {
+    overflow-y: auto;
+    flex: 1;
+    padding: 0;
+  }
+  .modal-close-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: none; background: var(--gray-100);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .modal-close-btn:hover { background: var(--gray-200); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+// ─── DATA ────────────────────────────────────────────────────
+const ENTRY_ORGANS = [
+  "膵臓","唾液腺","胆管","眼窩","腎臓","肺","動脈","後腹膜","肥厚性硬膜炎","甲状腺（Riedel甲状腺炎）"
+];
+
+const EXCLUSION_CRITERIA = {
+  clinical: {
+    label: "Clinical（臨床）",
+    items: ["発熱","ステロイド不応性"]
+  },
+  serological: {
+    label: "Serological（血清学的）",
+    items: [
+      "原因不明の白血球減少・血小板減少",
+      "好酸球増多",
+      "ANCA陽性（PR3- or MPO-）",
+      "抗SS-A(Ro) or SS-B(La) 抗体陽性",
+      "抗dsDNA抗体・抗ribonucleoprotein抗体 or 抗Smith(Sm)抗体陽性",
+      "他の特異的自己抗体",
+      "Cryoglobulinemia"
+    ]
+  },
+  radiology: {
+    label: "Radiology（放射線学的）",
+    items: [
+      "明らかな腫瘍像・感染症像",
+      "急速な進行変化",
+      "長管骨異常（Erdheim-Chester disease）",
+      "Splenomegaly（脾腫）"
+    ]
+  },
+  pathology: {
+    label: "Pathology（病理学的）",
+    items: [
+      "腫瘍浸潤",
+      "Inflammatory myofibroblastic tumor",
+      "好中球による炎症像",
+      "壊死性血管炎",
+      "著明な壊死",
+      "肉芽腫像",
+      "単球・組織球による異常"
+    ]
+  },
+  existing: {
+    label: "既存疾患",
+    items: [
+      "Multicentric Castleman's Disease",
+      "Crohn disease or Ulcerative Colitis"
+    ]
+  }
+};
+
+const IHC_CELLS = ["0〜9","indeterminate","10〜50",">50"];
+const IHC_RATIOS = ["0〜40%","indeterminate","41〜70%",">70%"];
+const IHC_MATRIX = [
+  [0,  7,  7,  7],
+  [0,  7,  7,  7],
+  [7,  7, 14, 14],
+  [7,  7, 14, 16],
+];
+
+const INCLUSION_DOMAINS = [
+  {
+    id: "pathology",
+    label: "病理",
+    options: [
+      { label: "生検未施行 / 情報不十分（Uninformative biopsy）", score: 0 },
+      { label: "著明なリンパ球・形質細胞浸潤", score: 4 },
+      { label: "著明なリンパ球・形質細胞浸潤と閉塞性静脈炎", score: 6 },
+      { label: "著明なリンパ球・形質細胞浸潤とstoriform fibrosis", score: 13 },
+    ]
+  },
+  {
+    id: "ihc",
+    label: "免疫染色（IgG4免疫染色）",
+    isIHC: true,
+  },
+  {
+    id: "igg4",
+    label: "血清IgG4値",
+    options: [
+      { label: "正常 or 未検査（Normal or not checked）", score: 0 },
+      { label: "正常上限超〜2倍未満（> Normal but < 2× ULN）", score: 4 },
+      { label: "正常上限の2〜5倍（2× to 5× ULN）", score: 6 },
+      { label: "正常上限の5倍以上（≥ 5× ULN）", score: 11 },
+    ]
+  },
+  {
+    id: "glands",
+    label: "両側涙腺・耳下腺・舌下腺・顎下腺",
+    options: [
+      { label: "関与なし（No set of glands involved）", score: 0 },
+      { label: "1セット腫脹", score: 6 },
+      { label: "2セット腫脹", score: 14 },
+    ]
+  },
+  {
+    id: "thorax",
+    label: "胸部",
+    options: [
+      { label: "所見なし", score: 0 },
+      { label: "気管支血管束と小葉間隔壁の肥厚", score: 4 },
+      { label: "胸椎周囲を取り巻くバンド状の軟部組織", score: 10 },
+    ]
+  },
+  {
+    id: "pancreas",
+    label: "膵・胆管",
+    options: [
+      { label: "所見なし", score: 0 },
+      { label: "膵腫大", score: 8 },
+      { label: "膵腫大 + capsule-like rim", score: 11 },
+      { label: "上記膵臓所見 + 胆管病変", score: 19 },
+    ]
+  },
+  {
+    id: "kidney",
+    label: "腎臓（Kidney）",
+    options: [
+      { label: "所見なし", score: 0 },
+      { label: "低補体血症", score: 6 },
+      { label: "腎盂壁肥厚", score: 8 },
+      { label: "両側の腎皮質低吸域", score: 10 },
+    ]
+  },
+  {
+    id: "retro",
+    label: "後腹膜（Retroperitoneum）",
+    options: [
+      { label: "所見なし", score: 0 },
+      { label: "腹腔大動脈周囲の肥厚", score: 4 },
+      { label: "下行動脈・腸骨動脈周囲の軟部組織", score: 8 },
+    ]
+  }
+];
+
+const STORAGE_KEY = "iggrd_state_v2";
+const HISTORY_KEY = "iggrr_history_v2";
+
+// ─── UTILS ────────────────────────────────────────────────────
+function calcIHCScore(cellIdx, ratioIdx) {
+  if (cellIdx === null || ratioIdx === null) return 0;
+  return IHC_MATRIX[ratioIdx][cellIdx];
+}
+
+function computeTotal(inclusions, ihcCell, ihcRatio) {
+  let total = 0;
+  for (const domain of INCLUSION_DOMAINS) {
+    if (domain.isIHC) {
+      total += calcIHCScore(ihcCell, ihcRatio);
+    } else {
+      const sel = inclusions[domain.id];
+      if (sel !== null && sel !== undefined) {
+        total += domain.options[sel].score;
+      }
+    }
+  }
+  return total;
+}
+
+function defaultState() {
+  return {
+    entry: [],
+    exclusion: {},
+    inclusions: Object.fromEntries(INCLUSION_DOMAINS.filter(d=>!d.isIHC).map(d => [d.id, null])),
+    ihcCell: null,
+    ihcRatio: null,
+    openDomains: {},
+  };
+}
+
+// ─── COMPONENTS ───────────────────────────────────────────────
+
+function ChevronIcon({ open }) {
+  return (
+    <svg className={`chevron ${open ? 'open' : ''}`} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="6 9 12 15 18 9"/>
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+  );
+}
+
+function Toast({ msg }) {
+  return <div className="toast">{msg}</div>;
+}
+
+function StepHeader({ num, title, subtitle, onClick, open }) {
+  return (
+    <div className="step-header" onClick={onClick}>
+      <div className="step-badge">{num}</div>
+      <div style={{flex:1}}>
+        <div style={{fontSize:16, fontWeight:700}}>{title}</div>
+        {subtitle && <div style={{fontSize:12, opacity:0.8, marginTop:2}}>{subtitle}</div>}
+      </div>
+      <ChevronIcon open={open}/>
+    </div>
+  );
+}
+
+// Step 1: Entry Criteria
+function StepEntry({ selected, onChange }) {
+  const toggle = (organ) => {
+    if (selected.includes(organ)) onChange(selected.filter(o => o !== organ));
+    else onChange([...selected, organ]);
+  };
+  return (
+    <div style={{padding:'18px 20px'}}>
+      <p style={{fontSize:13, color:'var(--gray-600)', marginBottom:14}}>
+        典型臓器における特徴的な臨床像・放射線学的所見・病理学的所見が認められる臓器を選択してください。
+      </p>
+      <div style={{display:'flex', flexWrap:'wrap', gap:8}}>
+        {ENTRY_ORGANS.map(organ => (
+          <div
+            key={organ}
+            className={`entry-chip ${selected.includes(organ) ? 'selected' : ''}`}
+            onClick={() => toggle(organ)}
+          >
+            {selected.includes(organ) && (
+              <svg style={{marginRight:5, flexShrink:0}} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            )}
+            {organ}
+          </div>
+        ))}
+      </div>
+      {selected.length > 0 && (
+        <div style={{marginTop:14, padding:'10px 14px', background:'var(--primary-light)', borderRadius:8, fontSize:13, color:'var(--primary)'}}>
+          <strong>{selected.length}臓器</strong> 選択済み：{selected.join('、')}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Step 2: Exclusion Criteria
+function StepExclusion({ checked, onChange }) {
+  const [openCats, setOpenCats] = useState({});
+  const toggle = (key) => setOpenCats(p => ({...p, [key]: !p[key]}));
+  const toggleItem = (item) => {
+    const next = {...checked};
+    if (next[item]) delete next[item]; else next[item] = true;
+    onChange(next);
+  };
+  const anyChecked = Object.keys(checked).length > 0;
+  return (
+    <div>
+      {anyChecked && (
+        <div style={{margin:'12px 16px 0', padding:'10px 16px', background:'var(--warn-light)', border:'1.5px solid var(--warn)', borderRadius:8, fontSize:13, color:'var(--warn)', fontWeight:600, display:'flex', alignItems:'center', gap:8}}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          除外基準に該当 → 分類対象外となります（スコア無効）
+        </div>
+      )}
+      {Object.entries(EXCLUSION_CRITERIA).map(([key, cat]) => (
+        <div key={key}>
+          <div className="cat-header">{cat.label}</div>
+          {cat.items.map(item => (
+            <div
+              key={item}
+              className={`checkbox-row ${checked[item] ? 'checked' : ''}`}
+              onClick={() => toggleItem(item)}
+            >
+              <div className="checkbox-box">
+                {checked[item] && <CheckIcon/>}
+              </div>
+              <span style={{fontSize:13, lineHeight:1.5}}>{item}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// IHC Matrix
+function IHCMatrix({ cellIdx, ratioIdx, onSelect }) {
+  const score = calcIHCScore(cellIdx, ratioIdx);
+  return (
+    <div style={{padding:'14px 16px'}}>
+      <p style={{fontSize:12, color:'var(--gray-600)', marginBottom:12}}>
+        行（IgG4/IgG ratio）と列（IgG4+ Cells/HPF）をクリックして選択してください。
+      </p>
+      <div style={{overflowX:'auto'}}>
+        <table className="matrix-table">
+          <thead>
+            <tr>
+              <th style={{background:'white', border:'1px solid var(--gray-200)', width:100}}></th>
+              <th colSpan="4" style={{background:'var(--primary)'}}>IgG4+ Cells/HPF</th>
+            </tr>
+            <tr>
+              <th style={{background:'white', border:'1px solid var(--gray-200)'}}></th>
+              {IHC_CELLS.map((c,ci) => (
+                <th key={ci}
+                  style={{
+                    background: cellIdx===ci ? 'var(--accent)' : 'var(--primary)',
+                    cursor:'pointer', transition:'background 0.15s'
+                  }}
+                  onClick={() => onSelect(ci, ratioIdx)}
+                >{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {IHC_RATIOS.map((r,ri) => (
+              <tr key={ri}>
+                <td
+                  className="row-header"
+                  style={{
+                    background: ratioIdx===ri ? 'var(--accent)' : '#f97316',
+                    cursor:'pointer', transition:'background 0.15s'
+                  }}
+                  onClick={() => onSelect(cellIdx, ri)}
+                >{ri===0||ri===2||ri===3 ? (ri===0?'IgG4/IgG':ri===2?'ratio':'') : ''}{r}</td>
+                {IHC_CELLS.map((_,ci) => {
+                  const val = IHC_MATRIX[ri][ci];
+                  const isSel = cellIdx===ci && ratioIdx===ri;
+                  return (
+                    <td key={ci}
+                      className={isSel ? 'selected' : ''}
+                      onClick={() => onSelect(ci, ri)}
+                    >{val}</td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {(cellIdx !== null && ratioIdx !== null) && (
+        <div style={{marginTop:10, fontSize:13, color:'var(--accent)', fontWeight:600}}>
+          選択スコア：{score}点（IgG4+ Cells/HPF: {IHC_CELLS[cellIdx]}、IgG4/IgG ratio: {IHC_RATIOS[ratioIdx]}）
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Step 3: Inclusion Criteria
+function StepInclusion({ inclusions, ihcCell, ihcRatio, openDomains, onToggleDomain, onChange, onIHC }) {
+  return (
+    <div>
+      {INCLUSION_DOMAINS.map(domain => {
+        const isOpen = openDomains[domain.id];
+        let currentScore = 0;
+        let hasSelection = false;
+        if (domain.isIHC) {
+          currentScore = calcIHCScore(ihcCell, ihcRatio);
+          hasSelection = ihcCell !== null && ihcRatio !== null;
+        } else {
+          const sel = inclusions[domain.id];
+          if (sel !== null && sel !== undefined) {
+            currentScore = domain.options[sel].score;
+            hasSelection = true;
+          }
+        }
+        return (
+          <div key={domain.id} style={{borderBottom:'1px solid var(--gray-200)'}}>
+            <div
+              className={`accordion-header ${isOpen ? 'open' : ''}`}
+              onClick={() => onToggleDomain(domain.id)}
+            >
+              <span className="domain-label">
+                {hasSelection && (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--accent)" stroke="none"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10" stroke="white" strokeWidth="2.5" fill="none" strokeLinecap="round"/></svg>
+                )}
+                {domain.label}
+              </span>
+              <div style={{display:'flex', alignItems:'center', gap:8}}>
+                <span className={`score-badge ${hasSelection ? 'selected' : ''}`}>
+                  {hasSelection ? `${currentScore}点` : '未選択'}
+                </span>
+                <ChevronIcon open={isOpen}/>
+              </div>
+            </div>
+            {isOpen && (
+              <div>
+                {domain.isIHC ? (
+                  <IHCMatrix cellIdx={ihcCell} ratioIdx={ihcRatio} onSelect={onIHC}/>
+                ) : (
+                  domain.options.map((opt, idx) => {
+                    const isSel = inclusions[domain.id] === idx;
+                    return (
+                      <div
+                        key={idx}
+                        className={`radio-row ${isSel ? 'selected' : ''}`}
+                        onClick={() => onChange(domain.id, idx)}
+                      >
+                        <div className="radio-circle">
+                          {isSel && <div className="radio-dot"/>}
+                        </div>
+                        <span style={{fontSize:13, lineHeight:1.5, flex:1}}>{opt.label}</span>
+                        <span className="point-chip">{opt.score}点</span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Result Panel
+function ResultPanel({ total, excluded, entryOk }) {
+  if (excluded) {
+    return (
+      <div className="result-panel excluded">
+        <div style={{display:'flex', alignItems:'center', gap:12}}>
+          <div className="score-ring" style={{borderColor:'var(--warn)', color:'var(--warn)'}}>
+            <span style={{fontSize:22, fontWeight:800}}>{total}</span>
+            <span style={{fontSize:10}}>点</span>
+          </div>
+          <div>
+            <div style={{fontSize:18, fontWeight:800, color:'var(--warn)'}}>分類対象外</div>
+            <div style={{fontSize:13, color:'var(--warn)', marginTop:3}}>除外基準に1つ以上該当しています。</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const classified = total >= 20;
+  return (
+    <div className={`result-panel ${classified ? 'classified' : 'not-classified'}`}>
+      <div style={{display:'flex', alignItems:'center', gap:16, flexWrap:'wrap'}}>
+        <div className="score-ring" style={{
+          borderColor: classified ? 'var(--accent)' : 'var(--gray-200)',
+          color: classified ? 'var(--accent)' : 'var(--gray-600)'
+        }}>
+          <span style={{fontSize:22, fontWeight:800}}>{total}</span>
+          <span style={{fontSize:10}}>点</span>
+        </div>
+        <div style={{flex:1, minWidth:160}}>
+          <div style={{fontSize:20, fontWeight:800, color: classified ? 'var(--accent)' : 'var(--gray-700)'}}>
+            {classified ? '✓ IgG4-RDに分類される' : 'IgG4-RDに分類されない'}
+          </div>
+          <div style={{fontSize:13, color:'var(--gray-600)', marginTop:3}}>
+            {classified
+              ? `合計スコア ${total}点 ≥ 20点（分類閾値）`
+              : `合計スコア ${total}点（分類閾値 20点未満）`}
+          </div>
+          {!classified && total > 0 && (
+            <div style={{marginTop:6, fontSize:12, color:'var(--gray-600)'}}>
+              あと <strong>{20 - total}点</strong> で分類閾値に到達
+            </div>
+          )}
+        </div>
+        {/* Mini score breakdown */}
+      </div>
+    </div>
+  );
+}
+
+// Save form
+function SaveForm({ state, total, excluded, onSave }) {
+  const [facility, setFacility] = useState('');
+  const [doctor, setDoctor] = useState('');
+  const [memo, setMemo] = useState('');
+  const handle = () => {
+    onSave({ facility, doctor, memo });
+    setFacility(''); setDoctor(''); setMemo('');
+  };
+  return (
+    <div style={{padding:'16px 20px', background:'var(--gray-50)', borderTop:'1px solid var(--gray-200)'}}>
+      <div style={{fontSize:13, fontWeight:600, color:'var(--gray-700)', marginBottom:10}}>📋 履歴として保存</div>
+      <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8}}>
+        <input className="input-field" placeholder="施設名" value={facility} onChange={e=>setFacility(e.target.value)}/>
+        <input className="input-field" placeholder="医師名" value={doctor} onChange={e=>setDoctor(e.target.value)}/>
+      </div>
+      <input className="input-field" placeholder="メモ（任意）" value={memo} onChange={e=>setMemo(e.target.value)} style={{marginBottom:10}}/>
+      <button className="btn-primary" onClick={handle}>保存する</button>
+    </div>
+  );
+}
+
+// History Modal
+function HistoryModal({ history, onLoad, onDelete, onDeleteAll, onClose }) {
+  // close on overlay click
+  const handleOverlay = (e) => { if (e.target === e.currentTarget) onClose(); };
+  return (
+    <div className="modal-overlay" onClick={handleOverlay}>
+      <div className="modal-panel">
+        <div className="modal-header">
+          <div style={{display:'flex', alignItems:'center', gap:10}}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span style={{fontWeight:700, fontSize:16, color:'var(--gray-800)'}}>保存済み履歴</span>
+            {history.length > 0 && (
+              <span style={{fontSize:12, padding:'1px 9px', borderRadius:20, background:'var(--primary)', color:'white', fontWeight:700}}>{history.length}件</span>
+            )}
+          </div>
+          <button className="modal-close-btn" onClick={onClose} aria-label="閉じる">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-700)" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div className="modal-body">
+          {history.length === 0 ? (
+            <div style={{padding:'40px 24px', textAlign:'center', color:'var(--gray-600)', fontSize:13}}>
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--gray-200)" strokeWidth="1.5" style={{display:'block', margin:'0 auto 10px'}}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              保存された履歴はありません
+            </div>
+          ) : (
+            <div style={{padding:'14px 18px'}}>
+              <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12}}>
+                <span style={{fontSize:13, color:'var(--gray-600)'}}>合計 {history.length} 件</span>
+                <button className="btn-danger" onClick={onDeleteAll}>全件削除</button>
+              </div>
+              {history.map((h) => (
+                <div key={h.id} className="history-item">
+                  <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:8}}>
+                    <div style={{minWidth:0}}>
+                      <div style={{fontSize:14, fontWeight:700, color:'var(--gray-800)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>
+                        {h.facility || '施設未入力'}{h.doctor ? ` / ${h.doctor}` : ''}
+                      </div>
+                      <div style={{fontSize:12, color:'var(--gray-600)', marginTop:2}}>{h.savedAt}</div>
+                      {h.memo && <div style={{fontSize:12, color:'var(--gray-600)', marginTop:2}}>📝 {h.memo}</div>}
+                    </div>
+                    <div style={{display:'flex', gap:6, alignItems:'center', flexWrap:'wrap', flexShrink:0}}>
+                      <span style={{
+                        fontSize:12, fontWeight:700, padding:'3px 10px', borderRadius:20,
+                        background: h.excluded ? 'var(--warn-light)' : h.total >= 20 ? 'var(--accent-light)' : 'var(--gray-100)',
+                        color: h.excluded ? 'var(--warn)' : h.total >= 20 ? 'var(--accent)' : 'var(--gray-600)'
+                      }}>
+                        {h.excluded ? '除外' : `${h.total}点 / ${h.total >= 20 ? '分類あり' : '分類なし'}`}
+                      </span>
+                      <button className="btn-secondary" style={{padding:'5px 12px', fontSize:12}} onClick={() => { onLoad(h); onClose(); }}>読込</button>
+                      <button className="btn-danger" style={{padding:'5px 12px', fontSize:12}} onClick={() => onDelete(h.id)}>削除</button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ────────────────────────────────────────────────
+function App() {
+  const [state, setState] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : defaultState();
+    } catch { return defaultState(); }
+  });
+  const [history, setHistory] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+    catch { return []; }
+  });
+  const [openSteps, setOpenSteps] = useState({entry:true, exclusion:true, inclusion:true});
+  const [toast, setToast] = useState(null);
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+
+  // auto-save
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }, [state]);
+  useEffect(() => {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  }, [history]);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  };
+
+  const excluded = Object.keys(state.exclusion).length > 0;
+  const total = excluded ? 0 : computeTotal(state.inclusions, state.ihcCell, state.ihcRatio);
+  const classified = !excluded && total >= 20;
+
+  const handleReset = () => {
+    setState(defaultState());
+    showToast('入力をリセットしました');
+  };
+
+  const handleSave = ({ facility, doctor, memo }) => {
+    const entry = {
+      id: Date.now().toString(),
+      savedAt: new Date().toLocaleString('ja-JP'),
+      facility, doctor, memo,
+      total, excluded, classified,
+      state: JSON.parse(JSON.stringify(state)),
+    };
+    setHistory(prev => [entry, ...prev]);
+    showToast('履歴に保存しました');
+  };
+
+  const handleLoad = (h) => {
+    setState(h.state);
+    showToast('履歴を読み込みました');
+    window.scrollTo({top:0, behavior:'smooth'});
+  };
+
+  const handleDeleteHistory = (id) => {
+    setHistory(prev => prev.filter(h => h.id !== id));
+    showToast('削除しました');
+  };
+
+  const handleDeleteAll = () => {
+    if (window.confirm('すべての履歴を削除しますか？')) {
+      setHistory([]);
+      showToast('全履歴を削除しました');
+    }
+  };
+
+  const handleCSV = () => {
+    const rows = [
+      ['項目', '値'],
+      ['判定日時', new Date().toLocaleString('ja-JP')],
+      ['Entry臓器', state.entry.join('/')],
+      ['除外基準該当', excluded ? Object.keys(state.exclusion).join('/') : 'なし'],
+      ['合計スコア', excluded ? 'N/A' : total],
+      ['分類', excluded ? '分類対象外' : classified ? 'IgG4-RDに分類される' : 'IgG4-RDに分類されない'],
+      [],
+      ['ドメイン', '選択肢', 'スコア'],
+    ];
+    for (const d of INCLUSION_DOMAINS) {
+      if (d.isIHC) {
+        const s = calcIHCScore(state.ihcCell, state.ihcRatio);
+        const ci = state.ihcCell !== null ? IHC_CELLS[state.ihcCell] : '未選択';
+        const ri = state.ihcRatio !== null ? IHC_RATIOS[state.ihcRatio] : '未選択';
+        rows.push([d.label, `Cells/HPF:${ci} / ratio:${ri}`, excluded ? 'N/A' : s]);
+      } else {
+        const sel = state.inclusions[d.id];
+        const label = sel !== null && sel !== undefined ? d.options[sel].label : '未選択';
+        const score = sel !== null && sel !== undefined ? d.options[sel].score : 0;
+        rows.push([d.label, label, excluded ? 'N/A' : score]);
+      }
+    }
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `IgG4RD_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    showToast('CSVをダウンロードしました');
+  };
+
+  const toggleStep = (step) => setOpenSteps(p => ({...p, [step]: !p[step]}));
+  const toggleDomain = (id) => setState(p => ({...p, openDomains: {...p.openDomains, [id]: !p.openDomains[id]}}));
+
+  return (
+    <div style={{maxWidth:760, margin:'0 auto', padding:'0 12px 60px'}}>
+      {/* HEADER */}
+      <div style={{padding:'28px 8px 20px', textAlign:'center'}}>
+        <div style={{display:'inline-flex', alignItems:'center', gap:10, marginBottom:8}}>
+          <div style={{width:40, height:40, borderRadius:10, background:'linear-gradient(135deg, var(--primary), var(--accent))', display:'flex', alignItems:'center', justifyContent:'center'}}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <h1 className="header-title" style={{fontSize:'clamp(18px,5vw,26px)', fontWeight:700, color:'var(--primary)', margin:0}}>
+            IgG4-RD 分類基準スコアリング
+          </h1>
+        </div>
+        <div style={{fontSize:12, color:'var(--gray-600)'}}>ACR/EULAR 2019 Classification Criteria | 日本語版</div>
+      </div>
+
+      <div className="section-divider"/>
+
+      {/* RESULT (sticky summary) */}
+      <div style={{marginBottom:20}}>
+        <ResultPanel total={total} excluded={excluded} entryOk={state.entry.length > 0}/>
+        <div style={{display:'flex', gap:8, marginTop:10, flexWrap:'wrap'}}>
+          <button className="btn-secondary" onClick={handleCSV}>
+            <svg style={{display:'inline', marginRight:5, verticalAlign:'middle'}} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            CSV出力
+          </button>
+          <button className="btn-secondary" onClick={() => setHistoryModalOpen(true)}>
+            <svg style={{display:'inline', marginRight:5, verticalAlign:'middle'}} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            保存済み履歴
+            {history.length > 0 && (
+              <span style={{marginLeft:6, fontSize:11, padding:'1px 7px', borderRadius:20, background:'var(--primary)', color:'white', fontWeight:700}}>{history.length}</span>
+            )}
+          </button>
+          <button className="btn-danger" onClick={handleReset}>リセット</button>
+        </div>
+      </div>
+
+      {/* STEP 1 */}
+      <div className="step-card">
+        <StepHeader num="1" title="入力基準（Entry Criteria）" subtitle="表1：該当する臓器を選択" onClick={() => toggleStep('entry')} open={openSteps.entry}/>
+        {openSteps.entry && (
+          <StepEntry selected={state.entry} onChange={v => setState(p => ({...p, entry:v}))}/>
+        )}
+      </div>
+
+      {/* STEP 2 */}
+      <div className="step-card">
+        <StepHeader num="2" title="除外基準（Exclusion Criteria）" subtitle="表2：1つでも該当すると分類対象外" onClick={() => toggleStep('exclusion')} open={openSteps.exclusion}/>
+        {openSteps.exclusion && (
+          <StepExclusion
+            checked={state.exclusion}
+            onChange={v => setState(p => ({...p, exclusion:v}))}
+          />
+        )}
+      </div>
+
+      {/* STEP 3 */}
+      <div className="step-card">
+        <StepHeader num="3" title="分類基準（Inclusion Criteria）" subtitle="表3・4：各ドメインで最高スコアを選択" onClick={() => toggleStep('inclusion')} open={openSteps.inclusion}/>
+        {openSteps.inclusion && (
+          <div>
+            {excluded && (
+              <div style={{margin:'10px 16px', padding:'8px 14px', background:'var(--warn-light)', border:'1px solid var(--warn)', borderRadius:8, fontSize:13, color:'var(--warn)'}}>
+                除外基準に該当しているため、スコアは無効です。
+              </div>
+            )}
+            <StepInclusion
+              inclusions={state.inclusions}
+              ihcCell={state.ihcCell}
+              ihcRatio={state.ihcRatio}
+              openDomains={state.openDomains}
+              onToggleDomain={toggleDomain}
+              onChange={(id, idx) => setState(p => ({...p, inclusions:{...p.inclusions, [id]:idx}}))}
+              onIHC={(ci, ri) => setState(p => ({...p, ihcCell:ci, ihcRatio:ri}))}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* SAVE */}
+      <div className="step-card">
+        <SaveForm state={state} total={total} excluded={excluded} onSave={handleSave}/>
+      </div>
+
+      {/* FOOTER */}
+      <div style={{textAlign:'center', fontSize:11, color:'var(--gray-600)', marginTop:24, lineHeight:1.8}}>
+        本ツールはACR/EULAR 2019 IgG4-RD分類基準に基づく学習・参考用ツールです。<br/>
+        診断・治療方針の決定は必ず担当医師の判断に基づいてください。
+      </div>
+
+      {historyModalOpen && (
+        <HistoryModal
+          history={history}
+          onLoad={handleLoad}
+          onDelete={handleDeleteHistory}
+          onDeleteAll={handleDeleteAll}
+          onClose={() => setHistoryModalOpen(false)}
+        />
+      )}
+
+      {toast && <Toast msg={toast}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
