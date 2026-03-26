@@ -519,7 +519,7 @@ function defaultState() {
     inclusions: Object.fromEntries(INCLUSION_DOMAINS.filter(d=>!d.isIHC).map(d => [d.id, null])),
     ihcCell: null,
     ihcRatio: null,
-    openDomains: Object.fromEntries(INCLUSION_DOMAINS.map(d => [d.id, true])),
+    openDomains: Object.fromEntries(INCLUSION_DOMAINS.map(d => [d.id, false])),
   };
 }
 
