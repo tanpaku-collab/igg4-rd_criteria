@@ -519,7 +519,7 @@ function defaultState() {
     inclusions: Object.fromEntries(INCLUSION_DOMAINS.filter(d=>!d.isIHC).map(d => [d.id, null])),
     ihcCell: null,
     ihcRatio: null,
-    openDomains: {},
+    openDomains: Object.fromEntries(INCLUSION_DOMAINS.map(d => [d.id, true])),
   };
 }
 
@@ -909,7 +909,7 @@ function App() {
     try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
     catch { return []; }
   });
-  const [openSteps, setOpenSteps] = useState({entry:true, exclusion:true, inclusion:true});
+  const [openSteps, setOpenSteps] = useState({entry:false, exclusion:false, inclusion:true});
   const [toast, setToast] = useState(null);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
