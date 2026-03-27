@@ -825,8 +825,8 @@ function SaveForm({ state, total, excluded, onSave }) {
     <div style={{padding:'16px 20px', background:'var(--gray-50)', borderTop:'1px solid var(--gray-200)'}}>
       <div style={{fontSize:13, fontWeight:600, color:'var(--gray-700)', marginBottom:10}}>📋 履歴として保存</div>
       <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8}}>
-        <input className="input-field" placeholder="施設名" value={facility} onChange={e=>setFacility(e.target.value)}/>
-        <input className="input-field" placeholder="医師名" value={doctor} onChange={e=>setDoctor(e.target.value)}/>
+        <input className="input-field" placeholder="所属名" value={facility} onChange={e=>setFacility(e.target.value)}/>
+        <input className="input-field" placeholder="氏名" value={doctor} onChange={e=>setDoctor(e.target.value)}/>
       </div>
       <input className="input-field" placeholder="メモ（任意）" value={memo} onChange={e=>setMemo(e.target.value)} style={{marginBottom:10}}/>
       <button className="btn-primary" onClick={handle}>保存する</button>
