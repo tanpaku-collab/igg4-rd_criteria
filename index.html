@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IgG4-RD 分類基準スコアリング</title>
 <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -813,23 +814,41 @@ function ResultPanel({ total, excluded, entryOk }) {
 }
 
 // Save form
-function SaveForm({ state, total, excluded, onSave }) {
+function SaveForm({ state, total, excluded, onSave, loadedId, loadedMeta }) {
   const [facility, setFacility] = useState('');
   const [doctor, setDoctor] = useState('');
   const [memo, setMemo] = useState('');
+
+  // 履歴読込時にメタデータをフォームに反映
+  useEffect(() => {
+    if (loadedId) {
+      setFacility(loadedMeta.facility || '');
+      setDoctor(loadedMeta.doctor || '');
+      setMemo(loadedMeta.memo || '');
+    } else {
+      setFacility(''); setDoctor(''); setMemo('');
+    }
+  }, [loadedId, loadedMeta]);
+
   const handle = () => {
     onSave({ facility, doctor, memo });
-    setFacility(''); setDoctor(''); setMemo('');
   };
   return (
     <div style={{padding:'16px 20px', background:'var(--gray-50)', borderTop:'1px solid var(--gray-200)'}}>
-      <div style={{fontSize:13, fontWeight:600, color:'var(--gray-700)', marginBottom:10}}>📋 履歴として保存</div>
+      <div style={{display:'flex', alignItems:'center', gap:8, marginBottom:10}}>
+        <span style={{fontSize:13, fontWeight:600, color:'var(--gray-700)'}}>📋 履歴として保存</span>
+        {loadedId && (
+          <span style={{fontSize:11, fontWeight:700, padding:'2px 9px', borderRadius:20, background:'#fef3c7', color:'#92400e', border:'1px solid #fde68a', whiteSpace:'nowrap'}}>
+            上書き保存モード
+          </span>
+        )}
+      </div>
       <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8}}>
         <input className="input-field" placeholder="所属名" value={facility} onChange={e=>setFacility(e.target.value)}/>
         <input className="input-field" placeholder="氏名" value={doctor} onChange={e=>setDoctor(e.target.value)}/>
       </div>
       <input className="input-field" placeholder="メモ（任意）" value={memo} onChange={e=>setMemo(e.target.value)} style={{marginBottom:10}}/>
-      <button className="btn-primary" onClick={handle}>保存する</button>
+      <button className="btn-primary" onClick={handle}>{loadedId ? '上書き保存' : '保存する'}</button>
     </div>
   );
 }
@@ -912,6 +931,8 @@ function App() {
   const [openSteps, setOpenSteps] = useState({entry:false, exclusion:false, inclusion:true});
   const [toast, setToast] = useState(null);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [loadedId, setLoadedId] = useState(null);
+  const [loadedMeta, setLoadedMeta] = useState({facility:'', doctor:'', memo:''});
 
   // auto-save
   useEffect(() => {
@@ -932,23 +953,40 @@ function App() {
 
   const handleReset = () => {
     setState(defaultState());
+    setLoadedId(null);
+    setLoadedMeta({facility:'', doctor:'', memo:''});
     showToast('入力をリセットしました');
   };
 
   const handleSave = ({ facility, doctor, memo }) => {
-    const entry = {
-      id: Date.now().toString(),
-      savedAt: new Date().toLocaleString('ja-JP'),
-      facility, doctor, memo,
-      total, excluded, classified,
-      state: JSON.parse(JSON.stringify(state)),
-    };
-    setHistory(prev => [entry, ...prev]);
-    showToast('履歴に保存しました');
+    if (loadedId) {
+      // 上書き保存
+      setHistory(prev => prev.map(h => h.id === loadedId ? {
+        ...h,
+        savedAt: new Date().toLocaleString('ja-JP'),
+        facility, doctor, memo,
+        total, excluded, classified,
+        state: JSON.parse(JSON.stringify(state)),
+      } : h));
+      showToast('履歴を上書き保存しました');
+    } else {
+      // 新規保存
+      const entry = {
+        id: Date.now().toString(),
+        savedAt: new Date().toLocaleString('ja-JP'),
+        facility, doctor, memo,
+        total, excluded, classified,
+        state: JSON.parse(JSON.stringify(state)),
+      };
+      setHistory(prev => [entry, ...prev]);
+      showToast('履歴に保存しました');
+    }
   };
 
   const handleLoad = (h) => {
     setState(h.state);
+    setLoadedId(h.id);
+    setLoadedMeta({facility: h.facility || '', doctor: h.doctor || '', memo: h.memo || ''});
     showToast('履歴を読み込みました');
     window.scrollTo({top:0, behavior:'smooth'});
   };
@@ -1081,7 +1119,7 @@ function App() {
 
       {/* SAVE */}
       <div className="step-card">
-        <SaveForm state={state} total={total} excluded={excluded} onSave={handleSave}/>
+        <SaveForm state={state} total={total} excluded={excluded} onSave={handleSave} loadedId={loadedId} loadedMeta={loadedMeta}/>
       </div>
 
       {/* FOOTER */}
